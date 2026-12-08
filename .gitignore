@@ -1,0 +1,23 @@
+# deps / build
+node_modules/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# env (키와 비밀번호는 절대 커밋하지 않음)
+.env
+.env.*
+!.env.example
+
+# local
+.DS_Store
+.vercel
+npm-debug.log*
+tests/.attack-output/
+
+# 대화 기록 zip은 커밋 금지(공고 4.1절 6번)
+session-export-*.zip
+*_대화기록.zip
+*_저장소.zip
