@@ -7,5 +7,7 @@ cd "$(dirname "$0")/../.."
 DB=qz_test
 psql -v ON_ERROR_STOP=1 -q -d postgres -c "drop database if exists $DB" -c "create database $DB"
 psql -v ON_ERROR_STOP=1 -q -d $DB -f tests/sql/00_supabase_stub.sql
-psql -v ON_ERROR_STOP=1 -q -d $DB -f db/migrations/0001_init.sql
+for f in db/migrations/*.sql; do
+  psql -v ON_ERROR_STOP=1 -q -d $DB -f "$f"
+done
 psql -v ON_ERROR_STOP=1 -q -d $DB -f tests/sql/10_rules.sql
