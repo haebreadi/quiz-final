@@ -1,6 +1,6 @@
 -- db/schema.sql — 마감 판 DB 정의(테이블, 제약, RLS, 정책, 함수, 권한)
 -- 만든 방법: 클로드에게 현재 DB 정의를 SQL로 내보내게 함(공고 2.7.2항).
---   Supabase에 적용한 마이그레이션은 db/migrations/0001_init.sql 하나뿐이며, 이 파일은 그 내용과 같다.
+--   Supabase에 적용한 마이그레이션 db/migrations/0001_init.sql, 0002_revoke_rls_auto_enable.sql을 차례로 합친 것이다.
 --   마감 전에 Supabase MCP로 실제 DB와 대조해 차이가 있으면 이 파일을 고친다.
 -- 정책(policy): qz_ 테이블에는 RLS를 켜고 정책을 하나도 두지 않는다(모두 거부).
 --   anon·authenticated의 테이블 권한도 모두 회수했다. 접근은 security definer 함수로만 한다.
@@ -933,3 +933,12 @@ grant execute on function public.qz_record_leave(uuid)                          
 grant execute on function public.qz_my_answers(uuid)                              to authenticated;
 
 commit;
+
+-- ───────────────────────── 0002 ─────────────────────────
+-- 0002: Supabase가 자동으로 만든 이벤트 트리거 함수 rls_auto_enable()의 외부 실행 권한 회수
+-- 발견: Supabase MCP get_advisors(security) — anon_security_definer_function_executable
+--   public.rls_auto_enable()이 security definer인데 anon·authenticated가 /rest/v1/rpc/rls_auto_enable 로 실행 가능했음
+--   (프로젝트를 만들 때 「Enable RLS on new tables automatically」를 켜서 생긴 함수. 앱 코드가 만든 것이 아님)
+-- 조치: 실행 권한만 회수. 이벤트 트리거 ensure_rls는 그대로 동작함(확인: evtenabled = O)
+-- 적용: 2026-12-08 Supabase MCP apply_migration
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
