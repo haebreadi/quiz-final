@@ -21,3 +21,6 @@ tests/.attack-output/
 session-export-*.zip
 *_대화기록.zip
 *_저장소.zip
+
+# Playwright MCP가 만드는 스냅샷·로그
+.playwright-mcp/
