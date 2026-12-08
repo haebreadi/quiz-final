@@ -1,6 +1,6 @@
 # 공정한 온라인 퀴즈 대회
 
-- 앱 주소: https://(배포 뒤 적음).vercel.app  ← TODO
+- 앱 주소: https://quiz-final-seven.vercel.app
 - 제출자: 한예솔
 - 기술: Next.js(App Router) · Supabase(Auth, Postgres) · Vercel · 오픈라우터
 
