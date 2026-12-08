@@ -169,6 +169,39 @@ set role authenticated;
 select test.login(test.id('s1'));
 select test.blocked('R22 고친 뒤 규칙 어긴 초안 승인', format('select public.qz_approve_question(%L)', test.id('Q_SUP')));
 
+-- ───────── 리뷰어 지적(2026-12-09 rules-reviewer 1번·2번): 공백 문자로 승인 조건 피하기, 승인 뒤 자료 바꾸기 ─────────
+do $$ begin
+  insert into test.ids values ('Q_WS_NL', public.qz_add_question(test.id('C_NEW'), '줄바꿈만 다른 선택지',
+    array['서울', E'서울\n', '부산', '대구'], 1, '', '세종대왕은 1443년에 훈민정음을 창제하였다.', '자료'));
+  insert into test.ids values ('Q_WS_TAB', public.qz_add_question(test.id('C_NEW'), '탭만 다른 선택지',
+    array['서울', E'\t서울', '부산', '대구'], 1, '', '세종대왕은 1443년에 훈민정음을 창제하였다.', '자료'));
+  insert into test.ids values ('Q_WS_FULL', public.qz_add_question(test.id('C_NEW'), '전각 공백만 다른 선택지',
+    array['서울', E'서울　', '부산', '대구'], 1, '', '세종대왕은 1443년에 훈민정음을 창제하였다.', '자료'));
+  insert into test.ids values ('Q_WS_SRC', public.qz_add_question(test.id('C_NEW'), '출처가 줄바꿈뿐',
+    array['1443년', '1446년', '1392년', '1592년'], 1, '', '세종대왕은 1443년에 훈민정음을 창제하였다.', E'\n'));
+  insert into test.ids values ('Q_WS_CRI', public.qz_add_question(test.id('C_NEW'), '가장 먼저 창제된 문자는?',
+    array['훈민정음', '이두', '향찰', '구결'], 1, E'\t', '세종대왕은 1443년에 훈민정음을 창제하였다.', '자료'));
+end $$;
+select test.blocked('H9 선택지 중복(줄바꿈만 다름)', format('select public.qz_approve_question(%L)', test.id('Q_WS_NL')));
+select test.blocked('H9 선택지 중복(탭만 다름)', format('select public.qz_approve_question(%L)', test.id('Q_WS_TAB')));
+select test.blocked('H9 선택지 중복(전각 공백만 다름)', format('select public.qz_approve_question(%L)', test.id('Q_WS_FULL')));
+select test.blocked('H9 근거의 출처가 줄바꿈뿐', format('select public.qz_approve_question(%L)', test.id('Q_WS_SRC')));
+select test.blocked('H9 최상급 + 판단 기준이 탭뿐', format('select public.qz_approve_question(%L)', test.id('Q_WS_CRI')));
+select test.blocked('H9 본문이 줄바꿈뿐', format($q$ select public.qz_add_question(%L, E'\n', array['a','b','c','d'], 1, '', '세종대왕은 1443년에 훈민정음을 창제하였다.', '자료') $q$, test.id('C_NEW')));
+
+do $$ begin
+  insert into test.ids values ('C_SRC', public.qz_create_contest('C_SRC', now() + interval '1 hour', now() + interval '2 hours',
+    '세종대왕은 1443년에 훈민정음을 창제하였다.'));
+  insert into test.ids values ('Q_SRC', public.qz_add_question(test.id('C_SRC'), '훈민정음을 창제한 해는?',
+    array['1443년', '1446년', '1392년', '1592년'], 1, '', '세종대왕은 1443년에 훈민정음을 창제하였다.', '국사 교과서'));
+end $$;
+select test.ok('H10 자료에 근거가 있는 문항 승인', format('select public.qz_approve_question(%L)', test.id('Q_SRC')));
+select test.ok('H10 승인 뒤 근거가 없는 자료로 바꿈', format($q$ select public.qz_save_source(%L, '전혀 다른 자료입니다.') $q$, test.id('C_SRC')));
+reset role;
+select test.check('H10 자료를 바꿔 근거가 자료에 없으면 승인이 풀림', (select not approved from public.qz_questions where id = test.id('Q_SRC')));
+set role authenticated;
+select test.login(test.id('s1'));
+
 select test.login(test.id('s2'));
 select test.blocked('R4 남의 대회에 문항 추가', format($q$ select public.qz_add_question(%L, 'x', array['a','b','c','d'], 1) $q$, test.id('C_NEW')));
 select test.blocked('R4 남의 대회 문항 승인 취소', format('select public.qz_unapprove_question(%L)', test.id('Q_OK')));
